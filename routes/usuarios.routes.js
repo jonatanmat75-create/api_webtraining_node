@@ -1,13 +1,14 @@
 const express = require('express');
 const router = express.Router();
 
-const {
-    obtenerUsuarios,
-    login
-} = require('../controllers/usuarios.controller');
+const controller = require('../controllers/usuarios.controller');
 
-router.get('/usuarios', obtenerUsuarios);
+console.log(controller);
 
-router.post('/login', login);
+router.get('/usuarios', controller.obtenerUsuarios);
+router.post('/usuarios', controller.crearUsuario);
+router.put('/usuarios/:id', controller.actualizarUsuario);
+router.delete('/usuarios/:id', controller.eliminarUsuario);
+router.post('/login', controller.login);
 
 module.exports = router;

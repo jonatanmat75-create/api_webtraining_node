@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administración de Usuarios - Web Training</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    background:#f5f7fa;
+    margin:0;
+    padding:20px;
+}
+
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+}
+
+h1{
+    color:#0d6efd;
+    margin:0;
+}
+
+.usuario-info{
+    font-weight:bold;
+}
+
+.formulario{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 2px 5px rgba(0,0,0,0.1);
+    margin-bottom:20px;
+}
+
+.formulario input{
+    padding:10px;
+    margin:5px;
+    width:220px;
+}
+
+button{
+    padding:10px 15px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+.guardar{
+    background:#198754;
+    color:white;
+}
+
+.nuevo{
+    background:#6c757d;
+    color:white;
+}
+
+.salir{
+    background:#dc3545;
+    color:white;
+}
+
+.editar{
+    background:#ffc107;
+}
+
+.eliminar{
+    background:#dc3545;
+    color:white;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    background:white;
+    box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+
+th,
+td{
+    border:1px solid #ddd;
+    padding:10px;
+    text-align:left;
+}
+
+th{
+    background:#0d6efd;
+    color:white;
+}
+
+.mensaje{
+    padding:10px;
+    border-radius:5px;
+    margin-bottom:15px;
+    display:none;
+}
+
+.exito{
+    background:#d1e7dd;
+    color:#0f5132;
+}
+
+.error{
+    background:#f8d7da;
+    color:#842029;
+}
+
+</style>
+
+</head>
+<body>
+
+<script>
+
+const usuarioLogueado =
+    JSON.parse(
+        sessionStorage.getItem('usuario')
+    );
+
+if(!usuarioLogueado){
+
+    window.location.href =
+        '/login.html';
+
+}
+
+</script>
+
+<div class="header">
+
+    <h1>Administración de Usuarios</h1>
+
+    <div>
+
+        <span
+            class="usuario-info"
+            id="usuarioActual">
+        </span>
+
+        <button
+            class="salir"
+            onclick="cerrarSesion()">
+
+            Cerrar sesión
+
+        </button>
+
+    </div>
+
+</div>
+
+<div
+    id="mensaje"
+    class="mensaje">
+</div>
+
+<div class="formulario">
+
+    <input
+        type="hidden"
+        id="id_usuario">
+
+    <input
+        type="text"
+        id="nombres"
+        placeholder="Nombres">
+
+    <input
+        type="text"
+        id="apellidos"
+        placeholder="Apellidos">
+
+    <input
+        type="text"
+        id="documento"
+        placeholder="Documento">
+
+    <input
+        type="email"
+        id="correo"
+        placeholder="Correo">
+
+    <input
+        type="password"
+        id="contrasena"
+        placeholder="Contraseña">
+
+    <br><br>
+
+    <button
+        class="guardar"
+        onclick="guardarUsuario()">
+
+        Guardar Usuario
+
+    </button>
+
+    <button
+        class="nuevo"
+        onclick="limpiarFormulario()">
+
+        Nuevo
+
+    </button>
+
+</div>
+
+<table>
+
+<thead>
+
+<tr>
+    <th>ID</th>
+    <th>Nombres</th>
+    <th>Apellidos</th>
+    <th>Documento</th>
+    <th>Correo</th>
+    <th>Estado</th>
+    <th>Acciones</th>
+</tr>
+
+</thead>
+
+<tbody id="tablaUsuarios">
+
+</tbody>
+
+</table>
+
+<script>
+
+const API = '/api';
+
+document.getElementById(
+    'usuarioActual'
+).innerText =
+    usuarioLogueado.nombres +
+    ' ' +
+    usuarioLogueado.apellidos;
+
+function mostrarMensaje(
+    texto,
+    tipo
+){
+
+    const mensaje =
+        document.getElementById(
+            'mensaje'
+        );
+
+    mensaje.innerText = texto;
+
+    mensaje.className =
+        `mensaje ${tipo}`;
+
+    mensaje.style.display =
+        'block';
+
+    setTimeout(() => {
+
+        mensaje.style.display =
+            'none';
+
+    },3000);
+
+}
+
+async function cargarUsuarios(){
+
+    try{
+
+        const respuesta =
+            await fetch(
+                `${API}/usuarios`
+            );
+
+        const usuarios =
+            await respuesta.json();
+
+        let html = '';
+
+        usuarios.forEach(usuario => {
+
+            html += `
+            <tr>
+
+                <td>${usuario.id_usuario}</td>
+
+                <td>${usuario.nombres}</td>
+
+                <td>${usuario.apellidos}</td>
+
+                <td>${usuario.documento}</td>
+
+                <td>${usuario.correo}</td>
+
+                <td>${usuario.estado}</td>
+
+                <td>
+
+                    <button
+                        class="editar"
+                        onclick="editarUsuario(
+                            ${usuario.id_usuario},
+                            '${usuario.nombres}',
+                            '${usuario.apellidos}',
+                            '${usuario.documento}',
+                            '${usuario.correo}'
+                        )">
+
+                        Editar
+
+                    </button>
+
+                    <button
+                        class="eliminar"
+                        onclick="eliminarUsuario(
+                            ${usuario.id_usuario}
+                        )">
+
+                        Eliminar
+
+                    </button>
+
+                </td>
+
+            </tr>
+            `;
+
+        });
+
+        document.getElementById(
+            'tablaUsuarios'
+        ).innerHTML = html;
+
+    }catch(error){
+
+        mostrarMensaje(
+            'Error cargando usuarios',
+            'error'
+        );
+
+    }
+
+}
+
+function editarUsuario(
+    id,
+    nombres,
+    apellidos,
+    documento,
+    correo
+){
+
+    document.getElementById(
+        'id_usuario'
+    ).value = id;
+
+    document.getElementById(
+        'nombres'
+    ).value = nombres;
+
+    document.getElementById(
+        'apellidos'
+    ).value = apellidos;
+
+    document.getElementById(
+        'documento'
+    ).value = documento;
+
+    document.getElementById(
+        'correo'
+    ).value = correo;
+
+}
+
+async function guardarUsuario(){
+
+    const id =
+        document.getElementById(
+            'id_usuario'
+        ).value;
+
+    const datos = {
+
+        nombres:
+            document.getElementById(
+                'nombres'
+            ).value,
+
+        apellidos:
+            document.getElementById(
+                'apellidos'
+            ).value,
+
+        documento:
+            document.getElementById(
+                'documento'
+            ).value,
+
+        correo:
+            document.getElementById(
+                'correo'
+            ).value,
+
+        contrasena:
+            document.getElementById(
+                'contrasena'
+            ).value,
+
+        estado:1
+
+    };
+
+    try{
+
+        if(id){
+
+            await fetch(
+                `${API}/usuarios/${id}`,
+                {
+                    method:'PUT',
+                    headers:{
+                        'Content-Type':
+                        'application/json'
+                    },
+                    body:JSON.stringify(
+                        datos
+                    )
+                }
+            );
+
+            mostrarMensaje(
+                'Usuario actualizado',
+                'exito'
+            );
+
+        }else{
+
+            await fetch(
+                `${API}/usuarios`,
+                {
+                    method:'POST',
+                    headers:{
+                        'Content-Type':
+                        'application/json'
+                    },
+                    body:JSON.stringify(
+                        datos
+                    )
+                }
+            );
+
+            mostrarMensaje(
+                'Usuario creado',
+                'exito'
+            );
+
+        }
+
+        limpiarFormulario();
+        cargarUsuarios();
+
+    }catch(error){
+
+        mostrarMensaje(
+            'Error guardando usuario',
+            'error'
+        );
+
+    }
+
+}
+
+async function eliminarUsuario(id){
+
+    const confirmar =
+        confirm(
+            '¿Desea eliminar este usuario?'
+        );
+
+    if(!confirmar){
+        return;
+    }
+
+    try{
+
+        await fetch(
+            `${API}/usuarios/${id}`,
+            {
+                method:'DELETE'
+            }
+        );
+
+        mostrarMensaje(
+            'Usuario eliminado',
+            'exito'
+        );
+
+        cargarUsuarios();
+
+    }catch(error){
+
+        mostrarMensaje(
+            'Error eliminando usuario',
+            'error'
+        );
+
+    }
+
+}
+
+function limpiarFormulario(){
+
+    document.getElementById(
+        'id_usuario'
+    ).value = '';
+
+    document.getElementById(
+        'nombres'
+    ).value = '';
+
+    document.getElementById(
+        'apellidos'
+    ).value = '';
+
+    document.getElementById(
+        'documento'
+    ).value = '';
+
+    document.getElementById(
+        'correo'
+    ).value = '';
+
+    document.getElementById(
+        'contrasena'
+    ).value = '';
+
+}
+
+function cerrarSesion(){
+
+    sessionStorage.removeItem(
+        'usuario'
+    );
+
+    window.location.href =
+        '/login.html';
+
+}
+
+cargarUsuarios();
+
+</script>
+
+</body>
+</html>
